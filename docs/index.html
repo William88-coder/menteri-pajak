@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menteri Pajak</title>
+<meta name="description" content="Susun tarif pajak, lihat dampaknya ke setiap kelompok penghasilan, lalu bandingkan dengan tarif buatan AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root { --kuning:#ffc21a; --tinta:#1b2559; --redup:#59608a; --garis:#d9dcec; --ai:#c6271b; }
+* { box-sizing:border-box; }
+body { margin:0; font:400 1.0625rem/1.55 "Bricolage Grotesque",system-ui,sans-serif; color:var(--tinta); background:#fff; }
+.isi { max-width:1120px; margin:0 auto; padding:0 1.25rem; }
+.panggung { background:var(--kuning); }
+.panggung .isi { padding-top:1.75rem; }
+h1 { font-size:clamp(2.4rem,6vw,4rem); font-weight:800; line-height:1; letter-spacing:-.03em; margin:0 0 .5rem; }
+h2 { font-size:1.6rem; font-weight:800; line-height:1.15; letter-spacing:-.015em; margin:0 0 .75rem; }
+h3 { font-size:1.0625rem; font-weight:800; margin:0 0 .25rem; }
+p { margin:0 0 1rem; max-width:62ch; }
+.panggung p { margin:0; }
+canvas { display:block; width:100%; height:270px; }
+.kerja { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:2.5rem 3.5rem; padding-top:2rem; padding-bottom:1rem; }
+.laci { display:grid; grid-template-columns:repeat(5,1fr); gap:.5rem; margin:1rem 0 1.25rem; text-align:center; }
+.laci label { display:flex; flex-direction:column; align-items:center; font-size:.875rem; line-height:1.25; }
+.laci output { font-size:1.35rem; font-weight:800; }
+.rel { position:relative; height:180px; width:44px; margin:.35rem 0 .5rem; }
+.laci input { writing-mode:vertical-lr; direction:rtl; appearance:none; -webkit-appearance:none; width:44px; height:180px; margin:0; background:transparent; cursor:grab; }
+.laci input::-webkit-slider-runnable-track { width:14px; height:100%; margin:0 auto; border-radius:7px; background:linear-gradient(to top,var(--tinta) var(--v),var(--garis) var(--v)); }
+.laci input::-moz-range-track { width:14px; border-radius:7px; background:linear-gradient(to top,var(--tinta) var(--v),var(--garis) var(--v)); }
+.laci input::-webkit-slider-thumb { -webkit-appearance:none; width:38px; height:18px; margin-left:-12px; border-radius:5px; background:var(--kuning); border:2px solid var(--tinta); }
+.laci input::-moz-range-thumb { width:34px; height:14px; border-radius:5px; background:var(--kuning); border:2px solid var(--tinta); }
+.tanda { position:absolute; right:-9px; width:0; height:0; border:7px solid transparent; border-right-color:var(--ai); transform:translateY(-50%); pointer-events:none; }
+.tombol { display:flex; flex-wrap:wrap; gap:.5rem; }
+button,.pilih span { font:600 1rem/1.2 inherit; font-family:inherit; color:var(--tinta); background:#fff; border:2px solid var(--tinta); border-radius:6px; padding:.6rem .9rem; cursor:pointer; }
+button.utama { background:var(--tinta); color:#fff; }
+fieldset { border:0; padding:0; margin:0 0 1.25rem; } legend { padding:0; font-weight:800; margin-bottom:.4rem; }
+.pilih { display:flex; flex-wrap:wrap; gap:.5rem; } .pilih input { position:absolute; opacity:0; } .pilih span { display:block; font-weight:600; }
+.pilih input:checked + span { background:var(--tinta); color:#fff; }
+:focus-visible,.pilih input:focus-visible + span { outline:3px solid var(--ai); outline-offset:2px; }
+.geser { display:block; margin-bottom:.9rem; } .geser b { font-weight:800; } .geser input { width:100%; accent-color:var(--tinta); display:block; }
+.kecil { color:var(--redup); font-size:.9375rem; }
+#kabar { font-size:1.25rem; font-weight:600; line-height:1.35; min-height:3.4em; }
+.gulung { overflow-x:auto; } .gulung + p { margin-top:.9rem; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th,td { text-align:right; padding:.55rem .5rem; border-bottom:1px solid var(--garis); vertical-align:bottom; }
+th { font-weight:600; font-size:.9375rem; line-height:1.25; } th:first-child,td:first-child { text-align:left; padding-left:0; } tr.anda td { background:#fff4d1; font-weight:600; }
+section { padding:2rem 0; }
+.dua { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:1rem 3rem; }
+#gaji { font:600 1.25rem inherit; font-family:inherit; width:9rem; padding:.45rem .6rem; border:2px solid var(--tinta); border-radius:6px; color:inherit; }
+a { color:inherit; }
+footer { padding:1.5rem 0 3rem; }
+@media (max-width:820px) { .kerja,.dua { grid-template-columns:minmax(0,1fr); gap:1.5rem; } canvas { height:210px; } #kabar { min-height:0; } th,td { padding-inline:.35rem; font-size:.9375rem; } }
+</style>
+</head>
+<body>
+<div class="panggung"><div class="isi">
+  <h1>Menteri Pajak</h1>
+  <p>Geser tarifnya dan lihat siapa yang naik, siapa yang turun. Tinggi setiap orang adalah uang yang ia bawa pulang.</p>
+  <canvas id="parade" role="img" aria-label="Barisan warga dari yang termiskin sampai terkaya, tingginya sebanding dengan uang yang dibawa pulang"></canvas>
+</div></div>
+
+<main class="isi">
+  <div class="kerja">
+    <div>
+      <h2>Tarif pajak Anda</h2>
+      <p class="kecil">Tarif berlaku untuk bagian penghasilan di dalam setiap lapisan, dalam juta rupiah per bulan. Semua pajak dibagi rata sebagai bantuan tunai.</p>
+      <div class="laci" id="laci"></div>
+      <div class="tombol"><button class="utama" id="ai">Pasang tarif AI</button><button id="pph">Mirip tarif PPh</button><button id="nol">Tanpa pajak</button></div>
+    </div>
+    <div>
+      <p id="kabar" aria-live="polite"></p>
+      <fieldset><legend>Yang paling penting bagi Anda</legend>
+        <div class="pilih" id="tujuan">
+          <label><input type="radio" name="t" value="0"><span>Total penghasilan</span></label>
+          <label><input type="radio" name="t" value="1" checked><span>Seimbang</span></label>
+          <label><input type="radio" name="t" value="4"><span>Warga termiskin</span></label>
+        </div></fieldset>
+      <label class="geser"><b>Reaksi warga terhadap pajak</b><input type="range" id="e" min=".1" max=".6" step=".05" value=".25"><span class="kecil" id="ket-e"></span></label>
+      <label class="geser"><b>Kesenjangan sebelum pajak</b><input type="range" id="s" min=".5" max="1.1" step=".05" value=".8"><span class="kecil" id="ket-s"></span></label>
+    </div>
+  </div>
+
+  <section>
+    <h2>Siapa yang untung, siapa yang rugi</h2>
+    <div class="gulung"><table><thead><tr><th>Kelompok warga</th><th>Tanpa pajak</th><th>Dibawa pulang</th><th>Perubahan</th></tr></thead><tbody id="kelompok"></tbody></table></div>
+    <p class="kecil">Rata-rata per orang per bulan. Angka ini sudah menghitung bantuan tunai dan warga yang mengurangi kerja.</p>
+  </section>
+
+  <section>
+    <h2>Bandingkan kebijakan</h2>
+    <div class="gulung"><table><thead><tr><th>Kebijakan</th><th>Skor</th><th>Rata-rata penghasilan</th><th>Bantuan per orang</th><th>Gini</th></tr></thead><tbody id="banding"></tbody></table></div>
+    <p class="kecil">Skor adalah kesejahteraan setara: kalau semua orang hidup sama rata, berapa juta rupiah nilainya per orang menurut tujuan yang Anda pilih. Gini 0 berarti sama rata, 1 berarti semua milik satu orang.</p>
+  </section>
+
+  <section class="dua">
+    <div><h2>Coba dengan penghasilan Anda</h2></div>
+    <div>
+      <p><label>Penghasilan per bulan (juta rupiah)<br><input id="gaji" type="number" inputmode="decimal" min="0" max="10000" step="0.5" value="8"></label></p>
+      <p id="saya" aria-live="polite"></p>
+      <p class="kecil">Perkiraan sederhana untuk pekerja lajang tanpa tanggungan. Belum menghitung biaya jabatan, iuran, atau potongan lain, jadi jangan dipakai untuk lapor pajak. Angka yang Anda ketik tidak dikirim ke mana pun.</p>
+    </div>
+  </section>
+
+  <section class="dua">
+    <div><h2>Apa yang bisa dipelajari</h2></div>
+    <div>
+      <p>Pajak tinggi mengumpulkan lebih banyak bantuan, tetapi sebagian orang memilih mengurangi kerja, jadi jumlah yang bisa dibagi ikut menyusut. Tarif terbaik ada di antaranya, dan letaknya tergantung apa yang Anda anggap penting.</p>
+      <p>AI di sini adalah jaringan saraf kecil. Ia tidak pernah diberi contoh jawaban: ia mengusulkan tarif untuk ribuan ekonomi acak, melihat skornya, lalu memperbaiki diri.</p>
+      <p id="bukti"></p>
+    </div>
+  </section>
+
+  <section class="dua">
+    <div><h2>Batasannya</h2></div>
+    <div>
+      <p>Penduduknya buatan, bukan data warga Indonesia. Model ini mengabaikan PPN, sektor informal, penghindaran pajak, dan belanja negara selain bantuan tunai. Pakai untuk memahami untung ruginya, bukan untuk menetapkan tarif sungguhan.</p>
+      <p>Pilihan "mirip tarif PPh" memakai batas dan tarif UU HPP 2021 untuk pekerja lajang (penghasilan tidak kena pajak Rp54 juta setahun). Lapisan 35% untuk penghasilan di atas Rp5 miliar setahun digabung ke 30%.</p>
+    </div>
+  </section>
+  <footer class="kecil"><a href="https://github.com/William88-coder/menteri-pajak">Lihat kode dan cara menguji</a></footer>
+</main>
+<script src="pajak.js"></script>
+<script>
+const el = id => document.getElementById(id);
+const angka = (v, d = 1) => v.toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+const uang = v => v < .0005 ? "Rp0" : v >= 1 ? `Rp${angka(v, v < 20 ? 2 : 1)} juta` : `Rp${Math.round(v * 1000).toLocaleString("id-ID")} ribu`;
+const LAPIS = ["0–4,5", "4,5–9,5", "9,5–25", "25–46", "di atas 46"];
+const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const N = innerWidth < 640 ? 30 : 60;
+let E, tarif, tampil = null, bingkai;
+
+function persen(p, x) { // nilai pada posisi p, dengan interpolasi antar titik
+  let kum = 0;
+  for (let i = 0; i < E.n; i++) { if (kum + E.bobot[i] >= p) return x[i]; kum += E.bobot[i]; }
+  return x[E.n - 1];
+}
+function kelompok(x, a, b) {
+  let kum = 0, jum = 0, w = 0;
+  x.forEach((v, i) => { const m = Math.max(0, Math.min(b, kum + E.bobot[i]) - Math.max(a, kum)); jum += v * m; w += m; kum += E.bobot[i]; });
+  return jum / w;
+}
+function gambar(tinggi) {
+  const c = el("parade"), W = c.clientWidth, H = c.clientHeight, r = devicePixelRatio || 1;
+  c.width = W * r; c.height = H * r;
+  const g = c.getContext("2d"); g.scale(r, r);
+  const n = tinggi.length, slot = W / n, dasar = H - 26, meter = (H < 240 ? 48 : 62) / 1.7;
+  g.strokeStyle = g.fillStyle = "#1b2559";
+  g.lineCap = "round";
+  tinggi.forEach((m, i) => {
+    const h = Math.max(4, m * meter), x = slot * (i + .5), l = Math.min(slot * .62, h * .3), kepala = Math.min(l * .42, h * .13);
+    const atas = dasar - h, bahu = atas + kepala * 2.3, pinggul = dasar - h * .46;
+    g.beginPath(); g.arc(x, atas + kepala, kepala, 0, 7); g.fill();
+    g.beginPath(); g.roundRect(x - l / 2, bahu, l, pinggul - bahu, Math.min(l * .3, 5)); g.fill();
+    g.fillRect(x - l * .4, pinggul - 2, l * .32, dasar - pinggul + 2);
+    g.fillRect(x + l * .08, pinggul - 2, l * .32, dasar - pinggul + 2);
+  });
+  g.fillRect(0, dasar, W, 2);
+  g.font = '600 14px "Bricolage Grotesque",sans-serif'; g.textBaseline = "top";
+  g.fillText("Termiskin", 0, dasar + 7); g.textAlign = "right"; g.fillText("Terkaya", W, dasar + 7);
+  if (W > 560) { g.textAlign = "center"; g.fillText(`Orang di tengah barisan: ${angka(tinggi[n / 2 | 0], 2)} meter. Orang terakhir: ${angka(tinggi[n - 1], 0)} meter.`, W / 2, dasar + 7); }
+}
+function gerak(tuju) {
+  cancelAnimationFrame(bingkai);
+  if (!tampil || tenang) { tampil = tuju; return gambar(tuju); }
+  const awal = tampil, t0 = performance.now();
+  const langkah = t => { const k = Math.min(1, (t - t0) / 260), s = 1 - (1 - k) ** 3; tampil = tuju.map((v, i) => awal[i] + (v - awal[i]) * s); gambar(tampil); if (k < 1) bingkai = requestAnimationFrame(langkah); };
+  bingkai = requestAnimationFrame(langkah);
+}
+function hitung() {
+  const e = +el("e").value, s = +el("s").value, r = +document.querySelector("[name=t]:checked").value;
+  const z0 = E.penduduk(s), rata0 = E.rata(z0), ai = E.tarifAI([r, e, s]);
+  const nilai = t => { const h = E.reaksi(t, z0, e); return { ...h, skor: E.skor(h.u, r), rata: E.rata(h.z), gini: E.gini(h.bersih) }; };
+  const anda = nilai(tarif), mesin = nilai(ai), pph = nilai(E.pph), kosong = nilai([0, 0, 0, 0, 0]);
+  gerak(Array.from({ length: N }, (_, i) => persen((i + .5) / N, anda.bersih) / rata0 * 1.7));
+  tarif.forEach((t, k) => {
+    const i = el("t" + k); i.value = Math.round(t * 100); i.style.setProperty("--v", t / .95 * 100 + "%");
+    el("o" + k).textContent = Math.round(t * 100) + "%"; el("m" + k).style.top = 8 + (1 - ai[k] / .95) * 164 + "px";
+  });
+  const selisih = anda.skor - mesin.skor;
+  el("kabar").textContent = Math.abs(selisih) < .005 ? `Skor Anda ${uang(anda.skor)}, setara dengan AI.`
+    : selisih > 0 ? `Skor Anda ${uang(anda.skor)}, lebih tinggi daripada AI (${uang(mesin.skor)}).`
+    : `Skor Anda ${uang(anda.skor)}. AI mencapai ${uang(mesin.skor)}. Segitiga merah menunjukkan tarif AI.`;
+  el("ket-e").textContent = `Kalau tarif 50%, orang mengurangi penghasilannya ${Math.round((1 - .5 ** e) * 100)}%.`;
+  el("ket-s").textContent = `Gini sebelum pajak ${angka(E.gini(z0), 2)}.`;
+  el("kelompok").innerHTML = [["20% termiskin", 0, .2], ["20% berikutnya", .2, .4], ["20% di tengah", .4, .6], ["20% di atasnya", .6, .8], ["15% berikutnya", .8, .95], ["5% terkaya", .95, 1]].map(([n, a, b]) => {
+    const x = kelompok(z0, a, b), y = kelompok(anda.bersih, a, b), d = (y / x - 1) * 100;
+    return `<tr><td>${n}</td><td>${uang(x)}</td><td>${uang(y)}</td><td>${Math.abs(d) < .5 ? "tetap" : (d > 0 ? "naik " : "turun ") + Math.round(Math.abs(d)) + "%"}</td></tr>`; }).join("");
+  el("banding").innerHTML = [["Tarif Anda", anda, "anda"], ["Tarif AI", mesin], ["Mirip tarif PPh", pph], ["Tanpa pajak", kosong]].map(([n, h, k]) =>
+    `<tr class="${k || ""}"><td>${n}</td><td>${uang(h.skor)}</td><td>${uang(h.rata)}</td><td>${h.bantuan < 1e-6 ? "Tidak ada" : uang(h.bantuan)}</td><td>${angka(h.gini, 2)}</td></tr>`).join("");
+  const g = Math.max(0, +el("gaji").value || 0), p = E.pajak(g, tarif), q = E.pajak(g, E.pph);
+  el("saya").innerHTML = `Dengan tarif Anda: pajak <b>${uang(p)}</b>, bantuan <b>${uang(anda.bantuan)}</b>, dibawa pulang <b>${uang(g - p + anda.bantuan)}</b>. Dengan tarif yang mirip PPh, pajaknya sekitar <b>${uang(q)}</b> per bulan.`;
+}
+fetch("model.json").then(r => r.json()).then(m => {
+  E = new Ekonomi(m); tarif = [...m.pph];
+  el("laci").innerHTML = LAPIS.map((n, k) => `<label><output id="o${k}"></output><span class="rel"><input type="range" id="t${k}" min="0" max="95" aria-label="Tarif lapisan ${n} juta"><i class="tanda" id="m${k}"></i></span>${n}</label>`).join("");
+  LAPIS.forEach((_, k) => el("t" + k).addEventListener("input", ev => { tarif[k] = ev.target.value / 100; hitung(); }));
+  for (const i of ["e", "s", "gaji"]) el(i).addEventListener("input", hitung);
+  el("tujuan").addEventListener("change", hitung);
+  el("ai").onclick = () => { tarif = E.tarifAI([+document.querySelector("[name=t]:checked").value, +el("e").value, +el("s").value]); hitung(); };
+  el("pph").onclick = () => { tarif = [...m.pph]; hitung(); };
+  el("nol").onclick = () => { tarif = [0, 0, 0, 0, 0]; hitung(); };
+  addEventListener("resize", () => tampil && gambar(tampil));
+  const h = m.hasil;
+  el("bukti").textContent = `Di ${h.ekonomi_uji} ekonomi yang belum pernah dilihatnya, tarif AI meraih ${angka(h.manfaat_diraih.jaringan.median * 100, 2)}% dari manfaat yang ditemukan lewat pencarian langsung. Tarif puncaknya rata-rata ${angka(h.saez.tarif_jaringan * 100, 1)}%, sangat dekat dengan ${angka(h.saez.tarif_rumus * 100, 1)}% menurut rumus ekonom Emmanuel Saez, padahal rumus itu tidak pernah diberikan.`;
+  hitung(); document.fonts?.ready.then(() => gambar(tampil));
+});
+</script>
+</body>
+</html>

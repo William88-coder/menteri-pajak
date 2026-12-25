@@ -1,0 +1,34 @@
+{
+  "ekonomi_uji": 200,
+  "manfaat_diraih": {
+    "jaringan": {
+      "median": 0.9999,
+      "terburuk_5": 0.9992
+    },
+    "tunggal": {
+      "median": 0.9962,
+      "terburuk_5": 0.9429
+    },
+    "pph": {
+      "median": 0.2395,
+      "terburuk_5": 0.1326
+    },
+    "langsung": {
+      "median": 1.0,
+      "terburuk_5": 1.0
+    }
+  },
+  "selisih_skor_persen": 0.004,
+  "saez": {
+    "tarif_jaringan": 0.575,
+    "tarif_rumus": 0.568,
+    "selisih_rata": 0.012
+  },
+  "tarif_total_saja": [
+    0.048,
+    0.043,
+    0.057,
+    0.07,
+    0.079
+  ]
+}
